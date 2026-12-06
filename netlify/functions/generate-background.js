@@ -49,3 +49,22 @@ exports.handler=async e=>{
         if(x.status==='fulfilled'){x.value.forEach(function(q){if(qs.length<r.n&&!qs.some(function(y){return y.q===q.q})){qs.push(q);fresh.push(q)}})}
         else le=String((x.reason&&x.reason.message)||x.reason).slice(0,120);
       });
+    }
+  }catch(err){console.error(err);le=String(err.message||err).slice(0,120)}
+  if(qs.length<Math.min(r.n,5)){
+    await sb.from('rooms').update({state:'lobby',gerr:'تعذّر تجهيز الأسئلة'+(le?' ('+le+')':'، حاول مجدداً.')}).eq('code',code);
+    return{statusCode:200};
+  }
+  if(fresh.length){
+    try{await sb.from('question_bank').upsert(fresh.map(function(x){return {q:x.q,pub:{k:x.k,q:x.q,o:x.o,u:x.u},ans:{a:x.a}}}),{onConflict:'q',ignoreDuplicates:true})}catch(err){console.error(err)}
+  }
+  qs.sort(function(){return Math.random()-0.5});
+  await sb.from('room_questions').delete().eq('code',code);
+  await sb.from('question_secrets').delete().eq('code',code);
+  await sb.from('room_questions').insert(qs.map((x,i)=>({code:code,idx:i,pub:{k:x.k,q:x.q,o:x.o,u:x.u}})));
+  await sb.from('question_secrets').insert(qs.map((x,i)=>({code:code,idx:i,ans:{a:x.a}})));
+  const {data:pl}=await sb.from('room_players').select('user_id').eq('code',code);
+  const sc={};pl.forEach(p=>sc[p.user_id]=0);
+  await sb.from('rooms').update({state:'q',qcount:qs.length,qi:0,qstart:Date.now(),scores:sc,last:{},reveal:null,used:used.concat(qs.map(x=>x.q)).slice(-200)}).eq('code',code);
+  return{statusCode:200};
+};
