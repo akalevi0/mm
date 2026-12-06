@@ -23,7 +23,7 @@ async function auth(){
   busy=true;err='';render();
   const f=signup?sb.auth.signUp({email:hex(u),password:p,options:{data:{username:u.slice(0,14)}}}):sb.auth.signInWithPassword({email:hex(u),password:p});
   const {data,error}=await f;busy=false;
-  if(error){err=signup?'الاسم مستخدم أو البيانات غير صالحة':'اسم المستخدم أو كلمة المرور غير صحيحة';return render()}
+  if(error){err=(signup?'الاسم مستخدم أو البيانات غير صالحة':'اسم المستخدم أو كلمة المرور غير صحيحة')+' ('+error.message+')';return render()}
   me=data.user||(data.session&&data.session.user);if(!data.session){err='فعّل الدخول بدون تأكيد البريد في Supabase';me=null}
   try{await api('ping')}catch(e){}render();
 }
